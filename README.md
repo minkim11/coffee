@@ -88,13 +88,9 @@ OrderEvent (Outbox - 외부 전송 이벤트)
 
 ## 2. API 명세서
 
-공통 응답 포맷:
+응답 규칙: 성공 시 결과 데이터를 그대로 응답 본문으로 반환하고, 실패 시에는 HTTP 상태 코드(4xx)와 함께 아래 형식의 에러 본문을 반환합니다.
 ```json
-// 성공
-{ "success": true, "data": { } }
-
-// 실패
-{ "success": false, "error": { "code": "ERROR_CODE", "message": "설명" } }
+{ "code": "ERROR_CODE", "message": "설명" }
 ```
 
 ### 2-1. 커피 메뉴 목록 조회
@@ -103,13 +99,10 @@ GET /api/menus
 ```
 Response:
 ```json
-{
-  "success": true,
-  "data": [
-    { "menuId": 1, "name": "아메리카노", "price": 4000, "available": true },
-    { "menuId": 2, "name": "카페라떼", "price": 4500, "available": false }
-  ]
-}
+[
+  { "menuId": 1, "name": "아메리카노", "price": 4000, "available": true },
+  { "menuId": 2, "name": "카페라떼", "price": 4500, "available": false }
+]
 ```
 에러 케이스: 없음 (서버 오류 외 실패 조건 없음)
 
@@ -123,10 +116,7 @@ Request:
 ```
 Response:
 ```json
-{
-  "success": true,
-  "data": { "userId": 1, "chargedAmount": 10000, "balance": 25000 }
-}
+{ "userId": 1, "chargedAmount": 10000, "balance": 25000 }
 ```
 에러 케이스:
 | 코드 | 조건 |
@@ -145,16 +135,13 @@ Request:
 Response:
 ```json
 {
-  "success": true,
-  "data": {
-    "orderId": 100,
-    "userId": 1,
-    "menuId": 2,
-    "menuName": "카페라떼",
-    "totalPrice": 4500,
-    "balance": 20500,
-    "createdAt": "2026-07-13T10:15:00"
-  }
+  "orderId": 100,
+  "userId": 1,
+  "menuId": 2,
+  "menuName": "카페라떼",
+  "totalPrice": 4500,
+  "balance": 20500,
+  "createdAt": "2026-07-13T10:15:00"
 }
 ```
 에러 케이스:
@@ -184,14 +171,11 @@ GET /api/menus/popular
 ```
 Response:
 ```json
-{
-  "success": true,
-  "data": [
-    { "rank": 1, "menuId": 2, "name": "카페라떼", "orderCount": 152 },
-    { "rank": 2, "menuId": 1, "name": "아메리카노", "orderCount": 130 },
-    { "rank": 3, "menuId": 3, "name": "바닐라라떼", "orderCount": 98 }
-  ]
-}
+[
+  { "rank": 1, "menuId": 2, "name": "카페라떼", "orderCount": 152 },
+  { "rank": 2, "menuId": 1, "name": "아메리카노", "orderCount": 130 },
+  { "rank": 3, "menuId": 3, "name": "바닐라라떼", "orderCount": 98 }
+]
 ```
 동작 방식: 요청 시점마다 최근 7일(오늘 포함)의 일자별 ZSET 키를 `ZUNIONSTORE`로 즉시 합산한 뒤 `ZREVRANGE 0 2 WITHSCORES`로 상위 3개 조회. 매 요청마다 재계산하여 최신 주문까지 정확히 반영.
 
@@ -203,13 +187,10 @@ Response:
 
 ## 3. 설계의 의도
 
-### 3-1. Order를 "결제 상태" 없는 단일 테이블로 설계한 이유
-주문과 결제(포인트 차감)가 하나의 트랜잭션 안에서 원자적으로 처리되므로, DB에 남는 Order는 항상 "결제까지 완료된 주문"만 존재합니다. 따라서 Order 자체에 `status` 컬럼을 두어 성공/실패를 구분할 필요가 없으며, 실패한 요청은 애초에 트랜잭션이 롤백되어 DB에 흔적이 남지 않습니다. 대신 "외부 시스템 전송이 성공했는가"라는 별도의 상태는 `OrderEvent.status`로 분리하여 관리합니다. 이는 "주문의 성공 여부"와 "부가 시스템 연동의 성공 여부"라는 서로 다른 관심사를 하나의 컬럼에 억지로 합치지 않기 위함입니다.
-
-### 3-2. PointHistory를 감사 로그로 유지하는 이유
+### 3-1. PointHistory를 감사 로그로 유지하는 이유
 User.point는 현재 잔액만 담고 있어 "어떻게 그 값이 되었는지"를 설명하지 못합니다. PointHistory에 CHARGE/USE 이력과 변경 후 잔액(balanceAfter)을 남김으로써, 특정 시점의 잔액을 역추적하거나 데이터 정합성 문제 발생 시 원인을 규명할 수 있는 감사 추적(audit trail)을 확보했습니다.
 
-### 3-3. 인기 메뉴 집계를 RDB가 아닌 Redis로 분리한 이유
+### 3-2. 인기 메뉴 집계를 RDB가 아닌 Redis로 분리한 이유
 "최근 7일간 인기 메뉴"는 조회가 빈번하게 발생할 가능성이 높은 반면, 매번 Order 테이블 전체를 `GROUP BY`로 스캔하는 것은 데이터가 누적될수록 비용이 커집니다. 반면 Redis ZSET은 정렬된 집합 자료구조로 상위 N개 조회에 최적화되어 있고, `ZINCRBY`가 원자적 연산이라 별도의 동시성 제어 없이도 정확한 카운트를 보장합니다. Order 테이블은 항상 "원본 데이터"로 유지하고, Redis는 그 원본 데이터로부터 만들어진 조회 성능용 파생 데이터로 취급합니다.
 
 ---
