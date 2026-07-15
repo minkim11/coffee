@@ -377,12 +377,14 @@ Cluster를 쓰더라도, 각 샤드 내부의 Master-Replica 복제는 여전히
 - 주문 실패(포인트 부족) 시 Order, PointHistory, OrderEvent가 모두 생성되지 않음(트랜잭션 롤백) 검증
 - 인기 메뉴 API가 실제 주문 데이터를 기반으로 올바른 순위를 반환하는지 검증
 
-### 7-4. 외부 연동 테스트
-- Testcontainers(Kafka)로 주문 성공 시 OrderEvent가 정상 발행되는지 검증
-- **Consumer A**: 이벤트를 소비하여 Mock 데이터 수집 플랫폼 API를 올바른 payload(userId, menuId, 결제금액)로 호출하는지 검증(WireMock 등 활용)
-- **Consumer B**: 이벤트를 소비하여 Redis ZSET 카운트가 정확히 반영되는지 검증
-- 같은 이벤트가 중복 소비되어도(at-least-once 시뮬레이션) Consumer A/B가 각각 멱등하게 동작하여 중복 전송/중복 카운트가 발생하지 않는지 검증
-- Kafka 발행 실패 상황을 시뮬레이션했을 때, 스케줄러가 PENDING 상태의 OrderEvent를 재발행하는지 검증
+### 7-4. 외부 연동 수동 테스트
+외부 연동은 Docker Compose 환경의 Kafka UI와 RedisInsight를 사용하여 직접 검증합니다.
+- Kafka UI에서 주문 성공 이벤트의 Topic, Key, Payload가 올바른지 확인
+- Kafka UI에서 동일 이벤트를 중복 발행하여 Consumer A/B의 멱등성 확인
+- Consumer A가 Mock 데이터 수집 플랫폼에 전달한 Payload를 애플리케이션 및 Mock API 로그로 확인
+- RedisInsight에서 일자별 ZSET의 Member, Score, TTL과 중복 방지 Key를 확인
+- Kafka 장애 후 복구 시 PENDING 상태의 OrderEvent가 재발행되는지 Kafka UI에서 확인
+- 추후 Docker Compose 작성 시 Kafka UI와 RedisInsight Service를 함께 구성
 
 ### 7-5. k6 부하 테스트
 
