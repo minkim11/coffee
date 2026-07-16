@@ -13,14 +13,22 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "order_events")
+@Table(
+        name = "order_events",
+        indexes = @Index(
+                name = "idx_order_event_recovery",
+                columnList = "status, next_retry_at, created_at, id"
+        )
+)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OrderEvent extends BaseEntity {
 
@@ -40,10 +48,17 @@ public class OrderEvent extends BaseEntity {
     @Column(nullable = false, length = 20)
     private OrderEventStatus status;
 
+    @Column(nullable = false)
+    private int retryCount;
+
+    @Column
+    private LocalDateTime nextRetryAt;
+
     private OrderEvent(Order order, String payload, OrderEventStatus status) {
         this.order = order;
         this.payload = payload;
         this.status = status;
+        this.retryCount = 0;
     }
 
     public static OrderEvent pending(Order order, String payload) {
@@ -53,11 +68,14 @@ public class OrderEvent extends BaseEntity {
     public void markSent() {
         validateProcessingStatus();
         status = OrderEventStatus.SENT;
+        nextRetryAt = null;
     }
 
-    public void markFailed() {
+    public void markFailed(LocalDateTime retryAt, int maxRetries) {
         validateProcessingStatus();
         status = OrderEventStatus.FAILED;
+        retryCount++;
+        nextRetryAt = retryCount >= maxRetries ? null : retryAt;
     }
 
     private void validateProcessingStatus() {

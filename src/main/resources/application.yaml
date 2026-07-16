@@ -49,3 +49,11 @@ app:
     order-event:
       topic: ${KAFKA_ORDER_COMPLETED_TOPIC:coffee.order.completed.v1}
       publish-timeout: ${KAFKA_PUBLISH_TIMEOUT:5s}
+  outbox:
+    recovery:
+      delay: ${OUTBOX_RECOVERY_DELAY:1m}
+      batch-size: ${OUTBOX_RECOVERY_BATCH_SIZE:100}
+      max-retries: ${OUTBOX_MAX_RETRIES:5}
+      pending-grace-period: ${OUTBOX_PENDING_GRACE_PERIOD:30s}
+      processing-timeout: ${OUTBOX_PROCESSING_TIMEOUT:30s}
+      retry-base-delay: ${OUTBOX_RETRY_BASE_DELAY:30s}

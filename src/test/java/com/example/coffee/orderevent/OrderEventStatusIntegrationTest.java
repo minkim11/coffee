@@ -80,7 +80,10 @@ class OrderEventStatusIntegrationTest {
 
         assertThat(orderEventRepository.findById(event.getId()).orElseThrow().getStatus())
                 .isEqualTo(OrderEventStatus.FAILED);
-        assertThat(statusService.claim(event.getId())).isPresent();
+        OrderEvent failedEvent = orderEventRepository.findById(event.getId()).orElseThrow();
+        assertThat(failedEvent.getRetryCount()).isEqualTo(1);
+        assertThat(failedEvent.getNextRetryAt()).isNotNull();
+        assertThat(statusService.claim(event.getId())).isEmpty();
     }
 
     private OrderEvent savePendingEvent() {
