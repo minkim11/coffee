@@ -31,6 +31,9 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -49,6 +52,17 @@ app:
     order-event:
       topic: ${KAFKA_ORDER_COMPLETED_TOPIC:coffee.order.completed.v1}
       publish-timeout: ${KAFKA_PUBLISH_TIMEOUT:5s}
+    external-platform:
+      group-id: ${KAFKA_EXTERNAL_PLATFORM_GROUP_ID:coffee-external-platform-v1}
+      dlt-topic: ${KAFKA_EXTERNAL_PLATFORM_DLT_TOPIC:coffee.order.completed.v1.external-platform.dlt}
+      max-attempts: ${KAFKA_EXTERNAL_PLATFORM_MAX_ATTEMPTS:3}
+      retry-backoff: ${KAFKA_EXTERNAL_PLATFORM_RETRY_BACKOFF:1s}
+      auto-startup: ${KAFKA_EXTERNAL_PLATFORM_AUTO_STARTUP:true}
+  external-platform:
+    base-url: ${EXTERNAL_PLATFORM_BASE_URL:http://localhost:8081}
+    order-completed-path: ${EXTERNAL_PLATFORM_ORDER_COMPLETED_PATH:/events/order-completed}
+    connect-timeout: ${EXTERNAL_PLATFORM_CONNECT_TIMEOUT:1s}
+    read-timeout: ${EXTERNAL_PLATFORM_READ_TIMEOUT:3s}
   outbox:
     recovery:
       delay: ${OUTBOX_RECOVERY_DELAY:1m}
