@@ -31,6 +31,12 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
 
 app:
   async:
@@ -39,3 +45,7 @@ app:
     queue-capacity: ${ASYNC_QUEUE_CAPACITY:100}
   lock:
     wait-time: ${LOCK_WAIT_TIME:3s}
+  kafka:
+    order-event:
+      topic: ${KAFKA_ORDER_COMPLETED_TOPIC:coffee.order.completed.v1}
+      publish-timeout: ${KAFKA_PUBLISH_TIMEOUT:5s}

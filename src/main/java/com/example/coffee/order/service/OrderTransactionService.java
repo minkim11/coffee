@@ -8,6 +8,7 @@ import com.example.coffee.order.dto.OrderResponse;
 import com.example.coffee.order.entity.Order;
 import com.example.coffee.order.repository.OrderRepository;
 import com.example.coffee.orderevent.dto.OrderCompletedEventPayload;
+import com.example.coffee.orderevent.dto.OrderEventCreated;
 import com.example.coffee.orderevent.entity.OrderEvent;
 import com.example.coffee.orderevent.infrastructure.json.OrderEventPayloadSerializer;
 import com.example.coffee.orderevent.repository.OrderEventRepository;
@@ -17,6 +18,7 @@ import com.example.coffee.user.entity.User;
 import com.example.coffee.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -29,6 +31,7 @@ public class OrderTransactionService {
     private final PointHistoryRepository pointHistoryRepository;
     private final OrderEventRepository orderEventRepository;
     private final OrderEventPayloadSerializer payloadSerializer;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     public OrderResponse placeOrder(Long userId, Long menuId) {
@@ -44,7 +47,8 @@ public class OrderTransactionService {
         String payload = payloadSerializer.serialize(OrderCompletedEventPayload.from(order));
 
         pointHistoryRepository.save(PointHistory.use(user, order, order.getTotalPrice()));
-        orderEventRepository.save(OrderEvent.pending(order, payload));
+        OrderEvent orderEvent = orderEventRepository.save(OrderEvent.pending(order, payload));
+        applicationEventPublisher.publishEvent(new OrderEventCreated(orderEvent.getId()));
 
         return OrderResponse.from(order, user.getPoint());
     }

@@ -15,6 +15,7 @@ import com.example.coffee.orderevent.dto.OrderCompletedEventPayload;
 import com.example.coffee.orderevent.entity.OrderEvent;
 import com.example.coffee.orderevent.entity.OrderEventStatus;
 import com.example.coffee.orderevent.repository.OrderEventRepository;
+import com.example.coffee.orderevent.service.OrderEventPublicationService;
 import com.example.coffee.point.dto.PointChargeRequest;
 import com.example.coffee.point.entity.PointHistory;
 import com.example.coffee.point.entity.PointHistoryType;
@@ -40,6 +41,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
@@ -64,6 +66,9 @@ class OrderIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @MockitoBean
+    private OrderEventPublicationService publicationService;
+
     @BeforeEach
     void setUp() {
         clearDatabase();
@@ -76,7 +81,7 @@ class OrderIntegrationTest {
 
     @Test
     @DisplayName("주문 성공 시 잔액과 주문, USE 이력, 완성된 PENDING Outbox를 저장한다")
-    void placesOrderAndPersistsAllTransactionResults() throws Exception {
+    void placesOrderAndPersistsAllTransactionResults() {
         User user = saveUser(25_000L);
         Menu menu = saveMenu(4_500L, true);
 

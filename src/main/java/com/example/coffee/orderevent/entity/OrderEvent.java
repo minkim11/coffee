@@ -49,4 +49,20 @@ public class OrderEvent extends BaseEntity {
     public static OrderEvent pending(Order order, String payload) {
         return new OrderEvent(order, payload, OrderEventStatus.PENDING);
     }
+
+    public void markSent() {
+        validateProcessingStatus();
+        status = OrderEventStatus.SENT;
+    }
+
+    public void markFailed() {
+        validateProcessingStatus();
+        status = OrderEventStatus.FAILED;
+    }
+
+    private void validateProcessingStatus() {
+        if (status != OrderEventStatus.PROCESSING) {
+            throw new IllegalStateException("Order event must be processing.");
+        }
+    }
 }

@@ -16,6 +16,7 @@ import com.example.coffee.order.entity.Order;
 import com.example.coffee.order.repository.OrderRepository;
 import com.example.coffee.orderevent.entity.OrderEvent;
 import com.example.coffee.orderevent.entity.OrderEventStatus;
+import com.example.coffee.orderevent.dto.OrderEventCreated;
 import com.example.coffee.orderevent.infrastructure.json.OrderEventPayloadSerializer;
 import com.example.coffee.orderevent.repository.OrderEventRepository;
 import com.example.coffee.point.entity.PointHistory;
@@ -31,6 +32,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class OrderTransactionServiceTest {
@@ -47,6 +49,8 @@ class OrderTransactionServiceTest {
     private OrderEventRepository orderEventRepository;
     @Mock
     private OrderEventPayloadSerializer payloadSerializer;
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private OrderTransactionService transactionService;
@@ -60,6 +64,8 @@ class OrderTransactionServiceTest {
         when(menuRepository.findById(2L)).thenReturn(Optional.of(menu));
         when(orderRepository.saveAndFlush(any(Order.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        when(orderEventRepository.save(any(OrderEvent.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
         when(payloadSerializer.serialize(any())).thenReturn("{\"orderId\":100}");
 
         OrderResponse response = transactionService.placeOrder(1L, 2L);
@@ -68,6 +74,7 @@ class OrderTransactionServiceTest {
         ArgumentCaptor<OrderEvent> eventCaptor = ArgumentCaptor.forClass(OrderEvent.class);
         verify(pointHistoryRepository).save(historyCaptor.capture());
         verify(orderEventRepository).save(eventCaptor.capture());
+        verify(applicationEventPublisher).publishEvent(any(OrderEventCreated.class));
 
         PointHistory history = historyCaptor.getValue();
         OrderEvent event = eventCaptor.getValue();
