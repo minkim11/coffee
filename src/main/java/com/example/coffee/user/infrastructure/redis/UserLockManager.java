@@ -1,4 +1,4 @@
-package com.example.coffee.point.infrastructure.redis;
+package com.example.coffee.user.infrastructure.redis;
 
 import com.example.coffee.global.error.BusinessException;
 import com.example.coffee.global.error.ErrorCode;

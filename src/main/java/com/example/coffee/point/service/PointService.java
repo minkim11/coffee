@@ -4,7 +4,7 @@ import com.example.coffee.global.error.BusinessException;
 import com.example.coffee.global.error.ErrorCode;
 import com.example.coffee.point.dto.PointChargeRequest;
 import com.example.coffee.point.dto.PointChargeResponse;
-import com.example.coffee.point.infrastructure.redis.UserLockManager;
+import com.example.coffee.user.infrastructure.redis.UserLockManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

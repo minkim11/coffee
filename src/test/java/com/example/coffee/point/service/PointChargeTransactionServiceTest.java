@@ -54,7 +54,7 @@ class PointChargeTransactionServiceTest {
         assertThat(history.getType()).isEqualTo(PointHistoryType.CHARGE);
         assertThat(history.getAmount()).isEqualTo(1_000L);
         assertThat(history.getBalanceAfter()).isEqualTo(6_000L);
-        assertThat(history.getOrderId()).isNull();
+        assertThat(history.getOrder()).isNull();
     }
 
     @Test

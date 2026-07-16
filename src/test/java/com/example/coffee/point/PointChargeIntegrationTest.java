@@ -14,6 +14,7 @@ import com.example.coffee.support.RedisContainerConfig;
 import com.example.coffee.user.entity.User;
 import com.example.coffee.user.repository.UserRepository;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -85,8 +86,9 @@ class PointChargeIntegrationTest {
         }
 
         User chargedUser = userRepository.findById(user.getId()).orElseThrow();
-        List<PointHistory> histories =
-                pointHistoryRepository.findAllByUserIdOrderByIdAsc(user.getId());
+        List<PointHistory> histories = pointHistoryRepository.findAll().stream()
+                .sorted(Comparator.comparing(PointHistory::getId))
+                .toList();
 
         assertThat(chargedUser.getPoint()).isEqualTo(10_000L);
         assertThat(histories).hasSize(requestCount);
@@ -115,6 +117,6 @@ class PointChargeIntegrationTest {
 
         User unchangedUser = userRepository.findById(user.getId()).orElseThrow();
         assertThat(unchangedUser.getPoint()).isEqualTo(Long.MAX_VALUE);
-        assertThat(pointHistoryRepository.countByUserId(user.getId())).isZero();
+        assertThat(pointHistoryRepository.count()).isZero();
     }
 }

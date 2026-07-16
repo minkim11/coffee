@@ -1,6 +1,8 @@
 package com.example.coffee.menu.entity;
 
 import com.example.coffee.global.entity.BaseEntity;
+import com.example.coffee.global.error.BusinessException;
+import com.example.coffee.global.error.ErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -44,5 +46,11 @@ public class Menu extends BaseEntity {
 
     public void changeAvailability(boolean available) {
         this.available = available;
+    }
+
+    public void validateAvailable() {
+        if (!available) {
+            throw new BusinessException(ErrorCode.MENU_NOT_AVAILABLE);
+        }
     }
 }

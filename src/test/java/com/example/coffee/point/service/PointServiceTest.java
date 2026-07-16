@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.example.coffee.global.error.BusinessException;
 import com.example.coffee.global.error.ErrorCode;
 import com.example.coffee.point.dto.PointChargeRequest;
-import com.example.coffee.point.infrastructure.redis.UserLockManager;
+import com.example.coffee.user.infrastructure.redis.UserLockManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -45,4 +45,11 @@ public class User extends BaseEntity {
         }
         point = Math.addExact(point, amount);
     }
+
+    public void usePoint(Long amount) {
+        if (amount == null || amount <= 0 || point < amount) {
+            throw new BusinessException(ErrorCode.POINT_NOT_ENOUGH);
+        }
+        point -= amount;
+    }
 }

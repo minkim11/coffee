@@ -1,6 +1,7 @@
 package com.example.coffee.point.entity;
 
 import com.example.coffee.global.entity.BaseEntity;
+import com.example.coffee.order.entity.Order;
 import com.example.coffee.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -31,8 +32,9 @@ public class PointHistory extends BaseEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(name = "order_id")
-    private Long orderId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id")
+    private Order order;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -46,13 +48,13 @@ public class PointHistory extends BaseEntity {
 
     private PointHistory(
             User user,
-            Long orderId,
+            Order order,
             PointHistoryType type,
             Long amount,
             Long balanceAfter
     ) {
         this.user = user;
-        this.orderId = orderId;
+        this.order = order;
         this.type = type;
         this.amount = amount;
         this.balanceAfter = balanceAfter;
@@ -63,6 +65,16 @@ public class PointHistory extends BaseEntity {
                 user,
                 null,
                 PointHistoryType.CHARGE,
+                amount,
+                user.getPoint()
+        );
+    }
+
+    public static PointHistory use(User user, Order order, Long amount) {
+        return new PointHistory(
+                user,
+                order,
+                PointHistoryType.USE,
                 amount,
                 user.getPoint()
         );
