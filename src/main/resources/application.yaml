@@ -58,6 +58,17 @@ app:
       max-attempts: ${KAFKA_EXTERNAL_PLATFORM_MAX_ATTEMPTS:3}
       retry-backoff: ${KAFKA_EXTERNAL_PLATFORM_RETRY_BACKOFF:1s}
       auto-startup: ${KAFKA_EXTERNAL_PLATFORM_AUTO_STARTUP:true}
+    popular-menu:
+      group-id: ${KAFKA_POPULAR_MENU_GROUP_ID:coffee-popular-menu-v1}
+      dlt-topic: ${KAFKA_POPULAR_MENU_DLT_TOPIC:coffee.order.completed.v1.popular-menu.dlt}
+      max-attempts: ${KAFKA_POPULAR_MENU_MAX_ATTEMPTS:3}
+      retry-backoff: ${KAFKA_POPULAR_MENU_RETRY_BACKOFF:1s}
+      auto-startup: ${KAFKA_POPULAR_MENU_AUTO_STARTUP:true}
+  popular-menu:
+    aggregation:
+      retention-days: ${POPULAR_MENU_RETENTION_DAYS:8}
+      time-zone: ${POPULAR_MENU_TIME_ZONE:Asia/Seoul}
+      future-tolerance: ${POPULAR_MENU_FUTURE_TOLERANCE:5m}
   external-platform:
     base-url: ${EXTERNAL_PLATFORM_BASE_URL:http://localhost:8081}
     order-completed-path: ${EXTERNAL_PLATFORM_ORDER_COMPLETED_PATH:/events/order-completed}
