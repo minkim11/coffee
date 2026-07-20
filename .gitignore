@@ -38,3 +38,7 @@ out/
 
 ### Local environment ###
 .env
+
+### Performance test raw results ###
+performance/results/raw/*.json
+!performance/results/raw/.gitkeep

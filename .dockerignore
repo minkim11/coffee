@@ -1,0 +1,15 @@
+.git
+.gradle
+.idea
+.vscode
+build
+out
+bin
+.env
+*.iml
+docs
+docker
+performance
+src/test
+HELP.md
+AGENTS.md
