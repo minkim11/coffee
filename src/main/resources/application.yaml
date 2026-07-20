@@ -69,6 +69,9 @@ app:
       retention-days: ${POPULAR_MENU_RETENTION_DAYS:8}
       time-zone: ${POPULAR_MENU_TIME_ZONE:Asia/Seoul}
       future-tolerance: ${POPULAR_MENU_FUTURE_TOLERANCE:5m}
+    query:
+      cache-ttl: ${POPULAR_MENU_CACHE_TTL:3s}
+      aggregate-ttl: ${POPULAR_MENU_AGGREGATE_TTL:5s}
   external-platform:
     base-url: ${EXTERNAL_PLATFORM_BASE_URL:http://localhost:8081}
     order-completed-path: ${EXTERNAL_PLATFORM_ORDER_COMPLETED_PATH:/events/order-completed}
