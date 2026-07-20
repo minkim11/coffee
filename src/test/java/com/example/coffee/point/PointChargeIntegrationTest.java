@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.coffee.point.dto.PointChargeRequest;
 import com.example.coffee.point.dto.PointChargeResponse;
+import com.example.coffee.global.error.BusinessException;
+import com.example.coffee.global.error.ErrorCode;
 import com.example.coffee.point.entity.PointHistory;
 import com.example.coffee.point.entity.PointHistoryType;
 import com.example.coffee.point.repository.PointHistoryRepository;
@@ -117,6 +119,37 @@ class PointChargeIntegrationTest {
 
         User unchangedUser = userRepository.findById(user.getId()).orElseThrow();
         assertThat(unchangedUser.getPoint()).isEqualTo(Long.MAX_VALUE);
+        assertThat(pointHistoryRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("0 이하 금액을 충전하면 잔액과 충전 이력을 변경하지 않는다")
+    void changesNothingWhenChargeAmountIsNotPositive() {
+        User user = userRepository.saveAndFlush(User.builder()
+                .nickname("invalid-amount-user")
+                .point(1_000L)
+                .build());
+
+        assertThatThrownBy(() ->
+                pointService.charge(new PointChargeRequest(user.getId(), 0L)))
+                .isInstanceOfSatisfying(BusinessException.class, exception ->
+                        assertThat(exception.getErrorCode())
+                                .isEqualTo(ErrorCode.INVALID_CHARGE_AMOUNT));
+
+        assertThat(userRepository.findById(user.getId()).orElseThrow().getPoint())
+                .isEqualTo(1_000L);
+        assertThat(pointHistoryRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 사용자를 충전하면 충전 이력을 생성하지 않는다")
+    void createsNoHistoryWhenUserDoesNotExist() {
+        assertThatThrownBy(() ->
+                pointService.charge(new PointChargeRequest(Long.MAX_VALUE, 1_000L)))
+                .isInstanceOfSatisfying(BusinessException.class, exception ->
+                        assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND));
+
+        assertThat(userRepository.count()).isZero();
         assertThat(pointHistoryRepository.count()).isZero();
     }
 }

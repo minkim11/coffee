@@ -7,6 +7,8 @@ import static org.mockito.Mockito.when;
 
 import com.example.coffee.menu.entity.Menu;
 import com.example.coffee.menu.repository.MenuRepository;
+import com.example.coffee.global.error.BusinessException;
+import com.example.coffee.global.error.ErrorCode;
 import com.example.coffee.order.dto.OrderRequest;
 import com.example.coffee.order.repository.OrderRepository;
 import com.example.coffee.order.service.OrderService;
@@ -81,6 +83,94 @@ class OrderRollbackIntegrationTest {
         assertThat(orderRepository.count()).isZero();
         assertThat(pointHistoryRepository.count()).isZero();
         assertThat(orderEventRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 사용자로 주문하면 어떤 영속 상태도 변경하지 않는다")
+    void changesNothingWhenUserDoesNotExist() {
+        Menu menu = saveMenu(true);
+
+        assertBusinessError(
+                () -> orderService.placeOrder(new OrderRequest(Long.MAX_VALUE, menu.getId())),
+                ErrorCode.USER_NOT_FOUND
+        );
+
+        assertNoOrderChanges();
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 메뉴로 주문하면 사용자 잔액과 영속 상태를 변경하지 않는다")
+    void changesNothingWhenMenuDoesNotExist() {
+        User user = saveUser(5_000L);
+
+        assertBusinessError(
+                () -> orderService.placeOrder(new OrderRequest(user.getId(), Long.MAX_VALUE)),
+                ErrorCode.MENU_NOT_FOUND
+        );
+
+        assertThat(reloadPoint(user)).isEqualTo(5_000L);
+        assertNoOrderChanges();
+    }
+
+    @Test
+    @DisplayName("판매 불가능한 메뉴를 주문하면 사용자 잔액과 영속 상태를 변경하지 않는다")
+    void changesNothingWhenMenuIsUnavailable() {
+        User user = saveUser(5_000L);
+        Menu menu = saveMenu(false);
+
+        assertBusinessError(
+                () -> orderService.placeOrder(new OrderRequest(user.getId(), menu.getId())),
+                ErrorCode.MENU_NOT_AVAILABLE
+        );
+
+        assertThat(reloadPoint(user)).isEqualTo(5_000L);
+        assertNoOrderChanges();
+    }
+
+    @Test
+    @DisplayName("포인트가 부족한 주문은 사용자 잔액과 영속 상태를 변경하지 않는다")
+    void changesNothingWhenPointIsNotEnough() {
+        User user = saveUser(4_000L);
+        Menu menu = saveMenu(true);
+
+        assertBusinessError(
+                () -> orderService.placeOrder(new OrderRequest(user.getId(), menu.getId())),
+                ErrorCode.POINT_NOT_ENOUGH
+        );
+
+        assertThat(reloadPoint(user)).isEqualTo(4_000L);
+        assertNoOrderChanges();
+    }
+
+    private void assertBusinessError(Runnable action, ErrorCode errorCode) {
+        assertThatThrownBy(action::run)
+                .isInstanceOfSatisfying(BusinessException.class, exception ->
+                        assertThat(exception.getErrorCode()).isEqualTo(errorCode));
+    }
+
+    private void assertNoOrderChanges() {
+        assertThat(orderRepository.count()).isZero();
+        assertThat(pointHistoryRepository.count()).isZero();
+        assertThat(orderEventRepository.count()).isZero();
+    }
+
+    private Long reloadPoint(User user) {
+        return userRepository.findById(user.getId()).orElseThrow().getPoint();
+    }
+
+    private User saveUser(Long point) {
+        return userRepository.saveAndFlush(User.builder()
+                .nickname("rollback-user")
+                .point(point)
+                .build());
+    }
+
+    private Menu saveMenu(boolean available) {
+        return menuRepository.saveAndFlush(Menu.builder()
+                .name("Cafe Latte")
+                .price(4_500L)
+                .available(available)
+                .build());
     }
 
     private void clearDatabase() {
