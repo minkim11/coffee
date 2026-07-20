@@ -67,6 +67,17 @@ class PointControllerTest {
     }
 
     @Test
+    @DisplayName("충전 금액이 0 이하이면 INVALID_REQUEST를 반환한다")
+    void returnsInvalidRequestWhenAmountIsNotPositive() throws Exception {
+        mockMvc.perform(post("/api/points/charge")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":1,\"amount\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
     @DisplayName("존재하지 않는 사용자는 USER_NOT_FOUND 공통 오류 응답을 반환한다")
     void returnsUserNotFoundError() throws Exception {
         when(pointService.charge(any(PointChargeRequest.class)))

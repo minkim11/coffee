@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest
@@ -34,6 +35,8 @@ class ExternalPlatformDeliveryIntegrationTest {
     private ExternalPlatformDeliveryStatusService statusService;
     @Autowired
     private ExternalPlatformDeliveryRepository deliveryRepository;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @AfterEach
     void tearDown() {
@@ -69,6 +72,38 @@ class ExternalPlatformDeliveryIntegrationTest {
         assertThat(retryClaim).isEqualTo(ExternalPlatformDeliveryClaim.CLAIMED);
         assertThat(delivery.getStatus()).isEqualTo(ExternalPlatformDeliveryStatus.PROCESSING);
         assertThat(delivery.getAttemptCount()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("처리 제한 시간을 지난 PROCESSING 전송은 다시 선점한다")
+    void reclaimsStaleProcessingDelivery() {
+        statusService.claim(100L);
+        jdbcTemplate.update(
+                "UPDATE external_platform_deliveries "
+                        + "SET updated_at = CURRENT_TIMESTAMP(6) - INTERVAL 31 SECOND "
+                        + "WHERE order_id = ?",
+                100L
+        );
+
+        ExternalPlatformDeliveryClaim reclaimed = statusService.claim(100L);
+
+        ExternalPlatformDelivery delivery =
+                deliveryRepository.findByOrderId(100L).orElseThrow();
+        assertThat(reclaimed).isEqualTo(ExternalPlatformDeliveryClaim.CLAIMED);
+        assertThat(delivery.getStatus()).isEqualTo(ExternalPlatformDeliveryStatus.PROCESSING);
+        assertThat(delivery.getAttemptCount()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("처리 제한 시간이 지나지 않은 PROCESSING 전송은 다시 선점하지 않는다")
+    void doesNotReclaimRecentProcessingDelivery() {
+        statusService.claim(100L);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> statusService.claim(100L))
+                .isInstanceOf(ExternalPlatformDeliveryInProgressException.class);
+
+        assertThat(deliveryRepository.findByOrderId(100L).orElseThrow().getAttemptCount())
+                .isEqualTo(1);
     }
 
     @Test

@@ -30,6 +30,20 @@ public class ExternalPlatformDeliveryClaimTransactionService {
         ) == 1;
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean claimStaleProcessing(
+            Long orderId,
+            LocalDateTime processingThreshold,
+            LocalDateTime now
+    ) {
+        return deliveryRepository.claimStaleProcessing(
+                orderId,
+                ExternalPlatformDeliveryStatus.PROCESSING,
+                processingThreshold,
+                now
+        ) == 1;
+    }
+
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     public ExternalPlatformDeliveryStatus findStatus(Long orderId) {
         return deliveryRepository.findByOrderId(orderId)

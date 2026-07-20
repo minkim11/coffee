@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -30,6 +31,10 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private Long point;
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     @Builder
     private User(String nickname, Long point) {
         if (point == null || point < 0) {
@@ -43,7 +48,11 @@ public class User extends BaseEntity {
         if (amount == null || amount <= 0) {
             throw new BusinessException(ErrorCode.INVALID_CHARGE_AMOUNT);
         }
-        point = Math.addExact(point, amount);
+        try {
+            point = Math.addExact(point, amount);
+        } catch (ArithmeticException exception) {
+            throw new BusinessException(ErrorCode.INVALID_CHARGE_AMOUNT);
+        }
     }
 
     public void usePoint(Long amount) {

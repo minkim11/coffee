@@ -30,6 +30,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest
@@ -45,6 +47,9 @@ class PointChargeIntegrationTest {
 
     @Autowired
     private PointHistoryRepository pointHistoryRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
@@ -115,11 +120,34 @@ class PointChargeIntegrationTest {
 
         assertThatThrownBy(() ->
                 pointService.charge(new PointChargeRequest(user.getId(), 1L)))
-                .isInstanceOf(ArithmeticException.class);
+                .isInstanceOfSatisfying(BusinessException.class, exception ->
+                        assertThat(exception.getErrorCode())
+                                .isEqualTo(ErrorCode.INVALID_CHARGE_AMOUNT));
 
         User unchangedUser = userRepository.findById(user.getId()).orElseThrow();
         assertThat(unchangedUser.getPoint()).isEqualTo(Long.MAX_VALUE);
         assertThat(pointHistoryRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("이전에 조회한 사용자로 저장하면 낙관적 락 충돌이 발생한다")
+    void rejectsStaleUserUpdateWithOptimisticLock() {
+        User staleUser = userRepository.saveAndFlush(User.builder()
+                .nickname("optimistic-user")
+                .point(1_000L)
+                .build());
+        jdbcTemplate.update(
+                "UPDATE users SET point = ?, version = version + 1 WHERE id = ?",
+                2_000L,
+                staleUser.getId()
+        );
+        staleUser.charge(500L);
+
+        assertThatThrownBy(() -> userRepository.saveAndFlush(staleUser))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+
+        assertThat(userRepository.findById(staleUser.getId()).orElseThrow().getPoint())
+                .isEqualTo(2_000L);
     }
 
     @Test

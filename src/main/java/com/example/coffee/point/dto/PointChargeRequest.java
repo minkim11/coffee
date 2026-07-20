@@ -1,9 +1,10 @@
 package com.example.coffee.point.dto;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 public record PointChargeRequest(
-        @NotNull Long userId,
-        @NotNull Long amount
+        @NotNull @Positive Long userId,
+        @NotNull @Positive Long amount
 ) {
 }

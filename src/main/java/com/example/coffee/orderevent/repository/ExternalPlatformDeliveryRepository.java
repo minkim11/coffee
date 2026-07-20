@@ -51,4 +51,20 @@ public interface ExternalPlatformDeliveryRepository
             @Param("processingStatus") ExternalPlatformDeliveryStatus processingStatus,
             @Param("now") LocalDateTime now
     );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE ExternalPlatformDelivery delivery
+            SET delivery.attemptCount = delivery.attemptCount + 1,
+                delivery.updatedAt = :now
+            WHERE delivery.orderId = :orderId
+              AND delivery.status = :processingStatus
+              AND delivery.updatedAt < :processingThreshold
+            """)
+    int claimStaleProcessing(
+            @Param("orderId") Long orderId,
+            @Param("processingStatus") ExternalPlatformDeliveryStatus processingStatus,
+            @Param("processingThreshold") LocalDateTime processingThreshold,
+            @Param("now") LocalDateTime now
+    );
 }

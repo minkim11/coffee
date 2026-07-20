@@ -2,20 +2,31 @@ package com.example.coffee.orderevent.service;
 
 import com.example.coffee.orderevent.entity.ExternalPlatformDelivery;
 import com.example.coffee.orderevent.entity.ExternalPlatformDeliveryStatus;
+import com.example.coffee.orderevent.infrastructure.http.ExternalPlatformClientProperties;
 import com.example.coffee.orderevent.repository.ExternalPlatformDeliveryRepository;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class ExternalPlatformDeliveryStatusService {
 
     private final ExternalPlatformDeliveryRepository deliveryRepository;
     private final ExternalPlatformDeliveryClaimTransactionService claimTransactionService;
+    private final Duration processingTimeout;
+
+    public ExternalPlatformDeliveryStatusService(
+            ExternalPlatformDeliveryRepository deliveryRepository,
+            ExternalPlatformDeliveryClaimTransactionService claimTransactionService,
+            ExternalPlatformClientProperties properties
+    ) {
+        this.deliveryRepository = deliveryRepository;
+        this.claimTransactionService = claimTransactionService;
+        this.processingTimeout = properties.processingTimeout();
+    }
 
     public ExternalPlatformDeliveryClaim claim(Long orderId) {
         LocalDateTime now = now();
@@ -23,6 +34,13 @@ public class ExternalPlatformDeliveryStatusService {
             return ExternalPlatformDeliveryClaim.CLAIMED;
         }
         if (claimTransactionService.claimFailed(orderId, now)) {
+            return ExternalPlatformDeliveryClaim.CLAIMED;
+        }
+        if (claimTransactionService.claimStaleProcessing(
+                orderId,
+                now.minus(processingTimeout),
+                now
+        )) {
             return ExternalPlatformDeliveryClaim.CLAIMED;
         }
 

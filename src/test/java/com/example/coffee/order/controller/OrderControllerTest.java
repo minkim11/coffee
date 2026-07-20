@@ -13,6 +13,7 @@ import com.example.coffee.global.error.GlobalExceptionHandler;
 import com.example.coffee.order.dto.OrderRequest;
 import com.example.coffee.order.dto.OrderResponse;
 import com.example.coffee.order.service.OrderService;
+import com.example.coffee.user.entity.User;
 import java.time.LocalDateTime;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.MediaType;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -90,6 +92,20 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error.code").value(errorCode.getCode()))
                 .andExpect(jsonPath("$.error.message").value(errorCode.getMessage()));
+    }
+
+    @Test
+    @DisplayName("포인트 낙관적 락 충돌은 CONCURRENT_POINT_UPDATE를 반환한다")
+    void returnsConcurrentPointUpdateWhenOptimisticLockFails() throws Exception {
+        when(orderService.placeOrder(any(OrderRequest.class)))
+                .thenThrow(new ObjectOptimisticLockingFailureException(User.class, 1L));
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":1,\"menuId\":2}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error.code").value("CONCURRENT_POINT_UPDATE"));
     }
 
     private static Stream<Arguments> businessErrors() {
